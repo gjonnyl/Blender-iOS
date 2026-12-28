@@ -1,0 +1,83 @@
+# Blender iOS R03 - manual free-tier trial only; no publishing or signing.
+# Run the doctor first; only start the 120-minute build if quota remains.
+workflows:
+  r03-doctor:
+    name: R03 Mac M2 preflight
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: "26.3"
+    scripts:
+      - name: Verify Apple Silicon, SDK, Metal and tools
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          export IOSWB_WORK="$CM_BUILD_DIR/.ci-r03"
+          export IOSWB_JOBS=4 IOSWB_DEPS_JOBS=3
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:/opt/homebrew/opt/python@3.13/bin:$PATH"
+          mkdir -p "$IOSWB_WORK/Logs"
+          test "$(uname -m)" = arm64
+          active="$(xcode-select -p)"
+          printf "Active developer directory: %s\n" "$active"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          df -h "$IOSWB_WORK"
+          # Keep the original R03 Xcode.app path requirement; make an isolated alias only if needed.
+          if ! printf "%s\n" "$active" | grep -q "Xcode.app"; then
+            case "$active" in *.app/Contents/Developer) ;; *) echo "Full Xcode is required"; exit 3 ;; esac
+            alias_root="$IOSWB_WORK/xcode-alias"
+            mkdir -p "$alias_root"
+            ln -s "${active%/Contents/Developer}" "$alias_root/Xcode.app"
+            export DEVELOPER_DIR="$alias_root/Xcode.app/Contents/Developer"
+            xcode-select -p
+          fi
+          xcodebuild -version
+          bash Setup-Mac.command
+          bash Build-iPhone.command doctor
+    artifacts:
+      - .ci-r03/Logs/*.log
+  r03-device:
+    name: R03 Mac M2 unsigned device build
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: "26.3"
+    scripts:
+      - name: Build and verify the R03 unsigned device IPAs
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          export IOSWB_WORK="$CM_BUILD_DIR/.ci-r03"
+          export IOSWB_JOBS=4 IOSWB_DEPS_JOBS=3
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:/opt/homebrew/opt/python@3.13/bin:$PATH"
+          mkdir -p "$IOSWB_WORK/Logs"
+          test "$(uname -m)" = arm64
+          active="$(xcode-select -p)"
+          printf "Active developer directory: %s\n" "$active"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          df -h "$IOSWB_WORK"
+          # Keep the original R03 Xcode.app path requirement; make an isolated alias only if needed.
+          if ! printf "%s\n" "$active" | grep -q "Xcode.app"; then
+            case "$active" in *.app/Contents/Developer) ;; *) echo "Full Xcode is required"; exit 3 ;; esac
+            alias_root="$IOSWB_WORK/xcode-alias"
+            mkdir -p "$alias_root"
+            ln -s "${active%/Contents/Developer}" "$alias_root/Xcode.app"
+            export DEVELOPER_DIR="$alias_root/Xcode.app/Contents/Developer"
+            xcode-select -p
+          fi
+          xcodebuild -version
+          bash Setup-Mac.command
+          bash Build-iPhone.command doctor
+          bash Build-iPhone.command device
+          cd "$IOSWB_WORK/Build/device/release"
+          shasum -a 256 -c SHA256SUMS.txt
+          unzip -tq DevBlender-unsigned.ipa
+          unzip -tq 3D-Modeling-Thingy-unsigned.ipa
+    artifacts:
+      - .ci-r03/Build/device/release/DevBlender-unsigned.ipa
+      - .ci-r03/Build/device/release/3D-Modeling-Thingy-unsigned.ipa
+      - .ci-r03/Build/device/release/SHA256SUMS.txt
+      - .ci-r03/Logs/*.log
