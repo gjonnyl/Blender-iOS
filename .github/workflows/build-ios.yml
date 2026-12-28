@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   device:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 360
     env:
       IOSWB_JOBS: '3'
