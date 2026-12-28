@@ -1,0 +1,10 @@
+# Generated build outputs and local credentials
+Engine/
+Source/
+Logs/
+*.ipa
+*.xcarchive/
+*.p12
+*.mobileprovision
+.env
+__pycache__/

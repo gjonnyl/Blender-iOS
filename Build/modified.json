@@ -1,0 +1,21 @@
+{
+  "build_files/ios/cmake/ghost_ios.cmake": "29de0ef9d9dae7dcd31936fecb3a70ca94b983d5f72ce44f451b7e202c6940ed",
+  "build_files/ios/cmake/windowmanager_ios.cmake": "d948fd852d86a8b58035302b402fcc3d9457b605570f5bf4096488a1dd4132e8",
+  "build_files/ios/ioswb_empty_check.py": "3dabe4ff6691f3e454739d16fbe2bce213820cf4a1ec5a3a808a56934e0fcead",
+  "build_files/ios/simulator_first_launch.py": "fc1d9b40e65c5817b0fc1a05db5ff1483c1bab37451deb25ef12e7d3cd325374",
+  "build_files/ios/tests/ioswb_empty_policy.cc": "2580983f913ddfb61e62f46079fbee5f412b38d37e09a3b84a7cc393a3220e70",
+  "build_files/ios/tests/test_ioswb_input.py": "ce8f477efb64d581404bc55216df4dd286e808d30e289bf324f52cdb0af29a51",
+  "build_files/ios/tests/test_ioswb_mobile.py": "b959b85e97304c82dc956e459bc47cd88f1b80f24fe699754eae2895433905f3",
+  "build_files/ios/tests/test_ioswb_startup.py": "0558d26f74cc09486740faca81d682d1857d1d947134848871c9632459fe00a4",
+  "intern/ghost/intern/GHOST_ContextIOS.hh": "21be712fdb77b1972fcd7f8ed68c68f6ba45dc5395c85ba08a0a7b384af34b12",
+  "intern/ghost/intern/GHOST_ContextIOS.mm": "2f260a2978c4f86ff333b1ccac70582f502b369119008d5188a69f4cffe75a04",
+  "intern/ghost/intern/GHOST_IOSDrawable.hh": "56f86767967d37e2966ccd523bed0a896ce2c567c1dc58caf697fe0416304e2a",
+  "intern/ghost/intern/GHOST_IOSGestureDelta.hh": "f7f03f3b33cc6d8f8c01a605a151f427d7ee2d2e05a1932eb13f7e6dca12b2c7",
+  "intern/ghost/intern/GHOST_IOSPencilContact.hh": "9c900f6198012d0fe4309e4af0f3d239d9b7fdeb5e1344e33bf213a36c80c9c3",
+  "intern/ghost/intern/GHOST_IOSTouchMode.hh": "0d8c8ba580feca25c0990c96fcfb3f7462241d479495e94560f161dc0b836b1e",
+  "intern/ghost/intern/GHOST_WindowIOS.mm": "72238f6a3a2c160d5e6d02c320b4bd25d215025228766768526e3db033f036f7",
+  "scripts/startup/ios_touch_workbench.py": "698ff64bd78a0d81cf140928d079696e4709e3472510758321fd01d87f7d5ea1",
+  "source/blender/windowmanager/intern/wm_files.cc": "d946a139ed62bc5f7532f58a1c02144ae85cd574cf4e1ca2c76b9e19a4e32440",
+  "source/blender/windowmanager/intern/wm_init_exit.cc": "4210704d3f71bbb308c529dc40c8580ba73797ebfd4e10448d07102ccff5e714",
+  "source/blender/windowmanager/intern/wm_ios_empty_startup.hh": "d6d3ecc2420251f09af1fa5cd253b59c4615ed6521b8578754ee46057c1c2ac7"
+}
