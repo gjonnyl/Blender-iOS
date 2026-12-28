@@ -20,6 +20,7 @@ def preflight(work, sdk):
     tools='git git-lfs cmake ninja ccache meson autoconf automake bison flex yasm dos2unix pkgconf libtool python3.13 xcodebuild xcrun unzip'.split()
     missing = [s for s in tools if not shutil.which(s)]
     require(not missing,'缺少 '+', '.join(missing)+'。先运行 Setup-Mac.command。')
+    run([sys.executable, '-m', 'pip', '--version'])
     run(['xcodebuild','-version'])
     run(['xcrun','--sdk',sdk,'--show-sdk-version'])
     tools=sp.check_output(['xcodebuild','-showComponent','MetalToolchain'],text=True)
