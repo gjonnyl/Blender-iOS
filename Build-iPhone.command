@@ -5,8 +5,8 @@ set -euo pipefail
 KIT="$(cd "$(dirname "$0")" && pwd -P)"
 MODE="${1:-device}"
 case "$MODE" in
-  device|doctor|prepare|simulator|phone14|tests|setup) ;;
-  *) echo 'bash Build-iPhone.command [device|doctor|prepare|simulator|phone14|tests|setup]'; exit 2 ;;
+  device|device-deps|device-resume|doctor|prepare|simulator|phone14|tests|setup) ;;
+  *) echo 'bash Build-iPhone.command [device|device-deps|device-resume|doctor|prepare|simulator|phone14|tests|setup]'; exit 2 ;;
 esac
 if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
   echo "此入口面向 Apple Silicon Mac。请使用原生 arm64 终端。"
