@@ -81,3 +81,65 @@ workflows:
       - .ci-r03/Build/device/release/3D-Modeling-Thingy-unsigned.ipa
       - .ci-r03/Build/device/release/SHA256SUMS.txt
       - .ci-r03/Logs/*.log
+
+  r03-checkpoint:
+    name: R03 staged device build (dependency checkpoint / resume)
+    instance_type: mac_mini_m2
+    max_build_duration: 105
+    inputs:
+      stage:
+        description: Build dependencies and save verified checkpoint, or resume after cache is verified
+        type: choice
+        default: device-deps
+        options: [device-deps, device-resume]
+    labels:
+      - ${{ inputs.stage }}
+    environment:
+      xcode: "26.3"
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/.ci-r03/Checkpoint
+    scripts:
+      - name: R03 staged build
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          export IOSWB_WORK="$CM_BUILD_DIR/.ci-r03"
+          export IOSWB_JOBS=4 IOSWB_DEPS_JOBS=3
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:/opt/homebrew/opt/python@3.13/bin:$PATH"
+          mkdir -p "$IOSWB_WORK/Logs"
+          test "$(uname -m)" = arm64
+          active="$(xcode-select -p)"
+          printf "Active developer directory: %s\n" "$active"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          df -h "$IOSWB_WORK"
+          # Keep the original R03 Xcode.app path requirement; make an isolated alias only if needed.
+          if ! printf "%s\n" "$active" | grep -q "Xcode.app"; then
+            case "$active" in *.app/Contents/Developer) ;; *) echo "Full Xcode is required"; exit 3 ;; esac
+            alias_root="$IOSWB_WORK/xcode-alias"
+            mkdir -p "$alias_root"
+            ln -s "${active%/Contents/Developer}" "$alias_root/Xcode.app"
+            export DEVELOPER_DIR="$alias_root/Xcode.app/Contents/Developer"
+            xcode-select -p
+          fi
+          xcodebuild -version
+          bash Setup-Mac.command
+          bash Build-iPhone.command doctor
+          stage='${{ inputs.stage }}'
+          case "$stage" in device-deps|device-resume) ;; *) exit 2 ;; esac
+          bash Build-iPhone.command "$stage"
+          if [ "$stage" = device-resume ]; then
+            cd "$IOSWB_WORK/Build/device/release"
+            shasum -a 256 -c SHA256SUMS.txt
+            unzip -tq DevBlender-unsigned.ipa
+            unzip -tq 3D-Modeling-Thingy-unsigned.ipa
+          fi
+    artifacts:
+      - .ci-r03/Checkpoint/checkpoint.json
+      - .ci-r03/Checkpoint/r03-device-deps.tar.gz
+      - .ci-r03/Build/device/release/DevBlender-unsigned.ipa
+      - .ci-r03/Build/device/release/3D-Modeling-Thingy-unsigned.ipa
+      - .ci-r03/Build/device/release/SHA256SUMS.txt
+      - .ci-r03/Logs/*.log
