@@ -161,3 +161,85 @@ workflows:
       - .ci-r03/Build/device/release/3D-Modeling-Thingy-unsigned.ipa
       - .ci-r03/Build/device/release/SHA256SUMS.txt
       - .ci-r03/Logs/*.log
+
+  r03-metal-diagnostic:
+    name: R03 Metal toolchain path diagnostic
+    instance_type: mac_mini_m2
+    max_build_duration: 10
+    environment:
+      xcode: "26.3"
+    scripts:
+      - name: Compare real Xcode path and alias using actual AIR and metallib
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          test "$(uname -m)" = arm64
+          mkdir -p .ci-r03/Logs
+          exec > >(tee .ci-r03/Logs/metal-diagnostic.log) 2>&1
+          active="$(xcode-select -p)"
+          canonical="$(cd "$active" && pwd -P)"
+          probe="$(mktemp -d "${TMPDIR:-/tmp}/r03-metal-matrix.XXXXXX")"
+          trap 'rm -rf "$probe"' EXIT
+          alias_root="$CM_BUILD_DIR/.ci-r03/xcode-alias"
+          mkdir -p "$alias_root"
+          ln -s "${canonical%/Contents/Developer}" "$alias_root/Xcode.app"
+          alias="$alias_root/Xcode.app/Contents/Developer"
+          sw_vers
+          printf 'canonical=%s\nalias=%s\n' "$canonical" "$alias"
+          DEVELOPER_DIR="$canonical" xcodebuild -version
+          cat > "$probe/probe.metal" <<'METAL'
+          #include <metal_stdlib>
+          using namespace metal;
+          kernel void r03_probe(device uint *out [[buffer(0)]], uint i [[thread_position_in_grid]]) { out[i] = i; }
+          METAL
+          probe_sdk() {
+            local sdk="$1" min="$2" out="$probe/$1"
+            rm -f "$out.air" "$out.air.d" "$out.metallib"
+            xcrun --sdk "$sdk" --find metal &&
+            xcrun --sdk "$sdk" metal -c "$probe/probe.metal" -std=metal3.0 -fno-fast-math "-m${sdk}-version-min=$min" -MD -MT "$out.air" -MF "$out.air.d" -o "$out.air" &&
+            test -s "$out.air" && test -s "$out.air.d" &&
+            xcrun --sdk "$sdk" metallib "$out.air" -o "$out.metallib" &&
+            test -s "$out.metallib"
+          }
+          check_one() (
+            export DEVELOPER_DIR="$1"
+            unset TOOLCHAINS
+            echo "CASE $2 $3 DEVELOPER_DIR=$DEVELOPER_DIR"
+            xcodebuild -showComponent MetalToolchain || true
+            if [ "$3" = explicit ]; then
+              TOOLCHAINS="$(xcodebuild -showComponent MetalToolchain 2>/dev/null | awk -F': ' '/Toolchain Identifier/ { print $2 }')"
+              test -n "$TOOLCHAINS" || { echo "RESULT $2 explicit NO_IDENTIFIER"; return 1; }
+              export TOOLCHAINS
+            fi
+            printf 'TOOLCHAINS=%s\n' "${TOOLCHAINS:-<unset>}"
+            xcrun --kill-cache || true
+            if probe_sdk iphoneos 16.0 && probe_sdk macosx 13.0; then
+              echo "RESULT $2 $3 PASS"
+              return 0
+            fi
+            echo "RESULT $2 $3 FAIL"
+            return 1
+          )
+          matrix() {
+            local passed=0 mode
+            for mode in unset explicit; do
+              if check_one "$canonical" canonical "$mode"; then passed=$((passed+1)); fi
+              if check_one "$alias" alias "$mode"; then passed=$((passed+1)); fi
+            done
+            printf 'MATRIX PASSED=%s/4\n' "$passed"
+            test "$passed" -gt 0
+          }
+          if matrix; then
+            echo "DIAGNOSTIC: at least one configuration passed before installing."
+            exit 0
+          fi
+          # Apple's documented separate export/import route; try once only on this CI machine.
+          mkdir "$probe/component"
+          env -u TOOLCHAINS DEVELOPER_DIR="$canonical" xcodebuild -downloadComponent metalToolchain -exportPath "$probe/component"
+          shopt -s nullglob
+          dmgs=("$probe/component/"*.dmg)
+          test "${#dmgs[@]}" -eq 1
+          env -u TOOLCHAINS DEVELOPER_DIR="$canonical" xcodebuild -importComponent metalToolchain "${dmgs[0]}"
+          matrix
+    artifacts:
+      - .ci-r03/Logs/metal-diagnostic.log
