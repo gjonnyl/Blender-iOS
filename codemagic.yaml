@@ -237,9 +237,16 @@ workflows:
           mkdir "$probe/component"
           env -u TOOLCHAINS DEVELOPER_DIR="$canonical" xcodebuild -downloadComponent metalToolchain -exportPath "$probe/component"
           shopt -s nullglob
-          dmgs=("$probe/component/"*.dmg)
-          test "${#dmgs[@]}" -eq 1
-          env -u TOOLCHAINS DEVELOPER_DIR="$canonical" xcodebuild -importComponent metalToolchain "${dmgs[0]}"
+          # Xcode 26.3 actually exported MetalToolchain-17C7003j.exportedBundle
+          # (the Apple documentation example uses a .dmg). Accept precisely one
+          # official exported component from this fresh, isolated directory.
+          exported=("$probe/component/"*.exportedBundle "$probe/component/"*.dmg)
+          if [ "${#exported[@]}" -ne 1 ]; then
+            echo "Unexpected export count: ${#exported[@]}"; exit 5
+          fi
+          printf 'IMPORT COMPONENT: %s\n' "${exported[0]##*/}"
+          env -u TOOLCHAINS DEVELOPER_DIR="$canonical" xcodebuild -importComponent metalToolchain "${exported[0]}"
+          xcrun --kill-cache || true
           matrix
     artifacts:
       - .ci-r03/Logs/metal-diagnostic.log
